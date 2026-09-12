@@ -1,0 +1,12 @@
+data/
+.env
+.venv/
+__pycache__/
+extract/fixtures/
+RESEARCH.md
+web/.next/
+web/node_modules/
+web/next-env.d.ts
+extract/scripts/
+IMIN.md
+schema/
