@@ -2,47 +2,75 @@
 
 import type { GroundedField } from '@/types/policy-decode';
 import { ClassificationBadge } from '@/components/ClassificationBadge';
+import { Surface } from '@/components/ui/Surface';
 
 interface ClauseStepProps {
   clause: GroundedField;
   chapterTitle: string;
   stepIndex: number;
   stepTotal: number;
+  direction: 'forward' | 'back';
 }
 
-export function ClauseStep({ clause, chapterTitle, stepIndex, stepTotal }: ClauseStepProps) {
+/**
+ * One clause, two halves: what it means in plain language, and the words it
+ * came from. The citation is not a footnote here — it is half the screen,
+ * because "trust me" is exactly what this product refuses to ask for.
+ */
+export function ClauseStep({
+  clause,
+  chapterTitle,
+  stepIndex,
+  stepTotal,
+  direction,
+}: ClauseStepProps) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm">
+    <div
+      className={
+        direction === 'forward' ? 'grid gap-4 enter-forward' : 'grid gap-4 enter-back'
+      }
+    >
+      <Surface variant="paper" padding="lg">
         <div className="flex flex-wrap items-center gap-2">
           <ClassificationBadge classification={clause.classification} />
-          <span className="text-xs text-slate-500">
-            {chapterTitle} · step {stepIndex + 1} of {stepTotal}
+          <span className="label">
+            {chapterTitle} · {stepIndex + 1}/{stepTotal}
           </span>
         </div>
-        <h3 className="mt-3 text-xl font-semibold text-slate-900">{clause.value ?? 'Not specified'}</h3>
-        <p className="mt-3 text-base leading-relaxed text-slate-700">{clause.decode}</p>
+
+        <h2 className="mt-3 text-xl leading-snug text-ink">{clause.value ?? 'Not specified'}</h2>
+
+        <p className="measure mt-3 text-base leading-relaxed text-ink-soft">{clause.decode}</p>
+
         {clause.unknown ? (
-          <p className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-600">
-            This item is marked unknown in the catalog — not invented.
+          <p className="mt-4 rounded-[var(--r-md)] bg-[var(--neutral-bg)] px-3 py-2 text-xs text-[var(--neutral-ink)] shadow-[var(--press)]">
+            This field is marked unknown in the source document. IMIN leaves it unknown rather than
+            inventing a value.
           </p>
         ) : null}
-      </div>
+      </Surface>
 
-      <div className="rounded-3xl border border-slate-200 bg-slate-950 p-5 text-slate-100 shadow-sm">
-        <p className="text-xs uppercase tracking-[0.18em] text-teal-300">As written in the document</p>
+      <Surface variant="recessed" padding="lg">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="label">As written in the document</p>
+          {clause.citation ? (
+            <span className="tnum text-[11px] font-semibold text-ink-mute">
+              p. {clause.citation.page}
+            </span>
+          ) : null}
+        </div>
+
         {clause.citation ? (
           <>
-            <p className="mt-2 text-sm text-teal-200">{clause.citation.span}</p>
-            <blockquote className="mt-4 border-l-4 border-teal-400 pl-4 text-sm leading-relaxed text-slate-100">
+            <p className="mt-2 text-xs font-semibold text-brand-deep">{clause.citation.span}</p>
+            <blockquote className="mt-3 border-l-2 border-[var(--brand)] pl-4 font-display text-[15px] leading-relaxed text-ink">
               {clause.citation.excerpt}
             </blockquote>
-            <p className="mt-4 text-xs text-slate-400">Page {clause.citation.page}</p>
           </>
         ) : (
-          <p className="mt-4 text-sm text-slate-400">No citation available for this field.</p>
+          <p className="mt-3 text-sm text-ink-mute">No citation available for this field.</p>
         )}
-      </div>
+      </Surface>
     </div>
   );
 }

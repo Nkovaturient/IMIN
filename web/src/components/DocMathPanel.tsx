@@ -4,12 +4,9 @@ import { useMemo, useState } from 'react';
 import type { PolicyDecode } from '@/types/policy-decode';
 import { runCalculators } from '@/lib/calculators';
 import { NotAdviceDisclaimer } from '@/components/DisclaimerBanner';
+import { Surface } from '@/components/ui/Surface';
 
-interface DocMathPanelProps {
-  decode: PolicyDecode;
-}
-
-export function DocMathPanel({ decode }: DocMathPanelProps) {
+export function DocMathPanel({ decode }: { decode: PolicyDecode }) {
   const [policyYears, setPolicyYears] = useState(10);
   const [exampleHospitalBill, setExampleHospitalBill] = useState(200000);
 
@@ -19,52 +16,62 @@ export function DocMathPanel({ decode }: DocMathPanelProps) {
   );
 
   return (
-    <section className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm">
-      <h3 className="text-lg font-semibold text-slate-900">Document math & illustrative examples</h3>
-      <p className="mt-1 text-sm text-slate-600">
-        Adjust the example inputs to see how this document&apos;s numbers behave — not what you should buy.
-      </p>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="text-sm text-slate-700">
-          Example policy years
-          <input
-            type="number"
-            min={1}
-            max={40}
-            value={policyYears}
-            onChange={(e) => setPolicyYears(Number(e.target.value) || 1)}
-            className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
-          />
-        </label>
-        {decode.identity.policy_type === 'health' ? (
-          <label className="text-sm text-slate-700">
-            Example hospital bill (₹)
-            <input
-              type="number"
-              min={10000}
-              step={10000}
-              value={exampleHospitalBill}
-              onChange={(e) => setExampleHospitalBill(Number(e.target.value) || 10000)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2"
-            />
-          </label>
-        ) : null}
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="label">Document math</p>
+          <h2 className="mt-1.5 text-xl">How this document&apos;s numbers behave</h2>
+        </div>
+        <p className="max-w-sm text-xs leading-relaxed text-ink-mute">
+          Change the example inputs. These are illustrations drawn from the wording, not a quote.
+        </p>
       </div>
 
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <Surface variant="paper" padding="lg">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="label">Example policy years</span>
+            <input
+              type="number"
+              min={1}
+              max={40}
+              value={policyYears}
+              onChange={(event) => setPolicyYears(Number(event.target.value) || 1)}
+              className="tnum mt-2 h-11 w-full rounded-[var(--r-md)] bg-paper-deep px-3 text-sm text-ink shadow-[var(--press),var(--rim)] outline-none focus-visible:shadow-[var(--press),var(--rim-strong)]"
+            />
+          </label>
+
+          {decode.identity.policy_type === 'health' ? (
+            <label className="block">
+              <span className="label">Example hospital bill (₹)</span>
+              <input
+                type="number"
+                min={10000}
+                step={10000}
+                value={exampleHospitalBill}
+                onChange={(event) => setExampleHospitalBill(Number(event.target.value) || 10000)}
+                className="tnum mt-2 h-11 w-full rounded-[var(--r-md)] bg-paper-deep px-3 text-sm text-ink shadow-[var(--press),var(--rim)] outline-none focus-visible:shadow-[var(--press),var(--rim-strong)]"
+              />
+            </label>
+          ) : null}
+        </div>
+      </Surface>
+
+      <div className="grid gap-4 md:grid-cols-2">
         {results.map((result) => (
-          <div key={result.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <h4 className="font-medium text-slate-900">{result.label}</h4>
-            <ul className="mt-3 space-y-2 text-sm text-slate-700">
+          <Surface key={result.id} variant="clay" padding="md">
+            <h3 className="text-sm font-semibold text-ink">{result.label}</h3>
+            <ul className="mt-2.5 space-y-1.5">
               {result.lines.map((line) => (
-                <li key={line}>{line}</li>
+                <li key={line} className="tnum text-sm leading-relaxed text-ink-soft">
+                  {line}
+                </li>
               ))}
             </ul>
-            <div className="mt-3">
+            <div className="mt-3 border-t border-[var(--hairline)] pt-2.5">
               <NotAdviceDisclaimer />
             </div>
-          </div>
+          </Surface>
         ))}
       </div>
     </section>

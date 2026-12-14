@@ -1,16 +1,25 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PolicyDecode } from '@/types/policy-decode';
-import { POLICY_TYPE_LABELS } from '@/types/policy-decode';
 import { ClauseStep } from '@/components/ClauseStep';
 import { ChapterIllustration } from '@/components/ChapterIllustration';
 import { WeighingPanel } from '@/components/WeighingPanel';
 import { DocMathPanel } from '@/components/DocMathPanel';
 import { ClaimSimulator } from '@/components/ClaimSimulator';
-import { DisclaimerBanner } from '@/components/DisclaimerBanner';
+import { DecodeHeader } from '@/components/decode/DecodeHeader';
+import { ProgressRuler } from '@/components/decode/ProgressRuler';
+import { Button, buttonStyles } from '@/components/ui/Button';
 import { useForce2d, useRenderMode } from '@/hooks/useRenderMode';
+import { cn } from '@/lib/utils';
+
+type Stage = 'read' | 'weigh' | 'simulate';
+
+const STAGES: { id: Stage; label: string }[] = [
+  { id: 'read', label: 'Read' },
+  { id: 'weigh', label: 'Weigh' },
+  { id: 'simulate', label: 'What if' },
+];
 
 interface DecodeWalkthroughProps {
   decode: PolicyDecode;
@@ -22,10 +31,10 @@ export function DecodeWalkthrough({ decode, source = 'catalog' }: DecodeWalkthro
   const [force2d, setForce2d] = useForce2d();
   const use3d = renderMode.use3d && !force2d;
 
+  const [stage, setStage] = useState<Stage>('read');
   const [chapterIndex, setChapterIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
-  const [showWeighing, setShowWeighing] = useState(false);
-  const [showSimulator, setShowSimulator] = useState(false);
+  const [direction, setDirection] = useState<'forward' | 'back'>('forward');
 
   const chapter = decode.chapters[chapterIndex];
   const clauseKey = chapter?.clause_keys[stepIndex];
@@ -35,14 +44,21 @@ export function DecodeWalkthrough({ decode, source = 'catalog' }: DecodeWalkthro
     () => decode.chapters.reduce((sum, ch) => sum + ch.clause_keys.length, 0),
     [decode.chapters],
   );
+
   const currentAbsoluteStep = useMemo(() => {
     let count = 0;
     for (let i = 0; i < chapterIndex; i++) count += decode.chapters[i].clause_keys.length;
     return count + stepIndex + 1;
   }, [chapterIndex, decode.chapters, stepIndex]);
 
-  const goNext = () => {
+  const atStart = chapterIndex === 0 && stepIndex === 0;
+  const atEnd =
+    chapterIndex === decode.chapters.length - 1 &&
+    stepIndex === (chapter?.clause_keys.length ?? 1) - 1;
+
+  const goNext = useCallback(() => {
     if (!chapter) return;
+    setDirection('forward');
     if (stepIndex < chapter.clause_keys.length - 1) {
       setStepIndex(stepIndex + 1);
       return;
@@ -52,16 +68,17 @@ export function DecodeWalkthrough({ decode, source = 'catalog' }: DecodeWalkthro
       setStepIndex(0);
       return;
     }
-    setShowWeighing(true);
-  };
+    setStage('weigh');
+  }, [chapter, chapterIndex, decode.chapters.length, stepIndex]);
 
-  const goPrev = () => {
-    if (showSimulator) {
-      setShowSimulator(false);
+  const goPrev = useCallback(() => {
+    setDirection('back');
+    if (stage === 'simulate') {
+      setStage('weigh');
       return;
     }
-    if (showWeighing) {
-      setShowWeighing(false);
+    if (stage === 'weigh') {
+      setStage('read');
       return;
     }
     if (stepIndex > 0) {
@@ -69,189 +86,203 @@ export function DecodeWalkthrough({ decode, source = 'catalog' }: DecodeWalkthro
       return;
     }
     if (chapterIndex > 0) {
-      const prevChapter = decode.chapters[chapterIndex - 1];
+      const prev = decode.chapters[chapterIndex - 1];
       setChapterIndex(chapterIndex - 1);
-      setStepIndex(Math.max(prevChapter.clause_keys.length - 1, 0));
+      setStepIndex(Math.max(prev.clause_keys.length - 1, 0));
     }
-  };
+  }, [chapterIndex, decode.chapters, stage, stepIndex]);
 
-  if (showSimulator) {
-    return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-        <header className="space-y-2">
-          <Link href="/" className="text-sm text-teal-700 hover:underline">
-            ← Back to catalog
-          </Link>
-          <h1 className="text-3xl font-semibold text-slate-900">{decode.identity.plan_name}</h1>
-          <p className="text-slate-600">
-            {decode.identity.insurer} · {POLICY_TYPE_LABELS[decode.identity.policy_type]}
-          </p>
-          {source === 'upload' ? (
-            <p className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-950">
-              From your uploaded document · processed ephemerally · not stored on our servers
-            </p>
-          ) : null}
-        </header>
-        <DisclaimerBanner compact />
-        <ClaimSimulator decode={decode} />
-        <div className="flex justify-between">
-          <button
-            type="button"
-            onClick={goPrev}
-            className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium"
-          >
-            Back to weighing & math
-          </button>
-          <Link
-            href="/"
-            className="rounded-full bg-teal-600 px-5 py-2 text-sm font-medium text-white"
-          >
-            Choose another plan
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  /* keyboard: the walkthrough is a document, so arrows should page through it */
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goNext();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goPrev();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goNext, goPrev]);
 
-  if (showWeighing) {
-    return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-        <header className="space-y-2">
-          <Link href="/" className="text-sm text-teal-700 hover:underline">
-            ← Back to catalog
-          </Link>
-          <h1 className="text-3xl font-semibold text-slate-900">{decode.identity.plan_name}</h1>
-          <p className="text-slate-600">
-            {decode.identity.insurer} · {POLICY_TYPE_LABELS[decode.identity.policy_type]}
-          </p>
-          {source === 'upload' ? (
-            <p className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-950">
-              From your uploaded document · processed ephemerally · not stored on our servers
-            </p>
-          ) : null}
-        </header>
-        <DisclaimerBanner compact />
-        <WeighingPanel decode={decode} />
-        <DocMathPanel decode={decode} />
-        <div className="flex justify-between">
-          <button
-            type="button"
-            onClick={goPrev}
-            className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium"
-          >
-            Back to walkthrough
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowSimulator(true)}
-            className="rounded-full bg-teal-600 px-5 py-2 text-sm font-medium text-white"
-          >
-            Would this be covered?
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!chapter || !clause) {
-    return <p className="p-8 text-slate-600">This plan has no walkthrough steps yet.</p>;
-  }
+  const progress = (currentAbsoluteStep / Math.max(totalSteps, 1)) * 100;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-      <header className="space-y-2">
-        <Link href="/" className="text-sm text-teal-700 hover:underline">
-          ← Back to catalog
-        </Link>
-        <h1 className="text-3xl font-semibold text-slate-900">{decode.identity.plan_name}</h1>
-        <p className="text-slate-600">
-          {decode.identity.insurer} · {POLICY_TYPE_LABELS[decode.identity.policy_type]}
-        </p>
-        <p className="text-sm text-slate-500">{decode.illustrative_note}</p>
-        {source === 'upload' ? (
-          <p className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-950">
-            From your uploaded document · processed ephemerally · not stored on our servers
+    <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
+      <DecodeHeader decode={decode} source={source} />
+
+      {/* stage stepper */}
+      <nav aria-label="Stages" className="mt-5">
+        <ol className="flex flex-wrap gap-1.5">
+          {STAGES.map((item, index) => {
+            const activeIndex = STAGES.findIndex((s) => s.id === stage);
+            const state = index === activeIndex ? 'current' : index < activeIndex ? 'done' : 'next';
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStage(item.id);
+                    setDirection(index < activeIndex ? 'back' : 'forward');
+                  }}
+                  aria-current={state === 'current' ? 'step' : undefined}
+                  className={cn(
+                    'h-11 rounded-[var(--r-full)] px-3 text-[11px] font-semibold uppercase tracking-[0.08em] transition-[background-color,box-shadow,color] duration-[var(--dur-fast)] sm:h-8',
+                    state === 'current'
+                      ? 'bg-brand text-ink-invert shadow-[var(--lift-1),var(--specular),var(--thickness)]'
+                      : state === 'done'
+                        ? 'bg-[var(--brand-tint)] text-brand-deep shadow-[var(--specular-soft),var(--thickness),var(--rim)]'
+                        : 'bg-[var(--clay)] text-ink-mute shadow-[var(--specular-soft),var(--thickness),var(--rim)] hover:text-ink-soft',
+                  )}
+                >
+                  <span className="tnum mr-1 opacity-70">{index + 1}</span>
+                  {item.label}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] lg:gap-6">
+        {/* ---------- left rail ---------- */}
+        <div className="space-y-3 lg:sticky lg:top-4 lg:self-start">
+          <ChapterIllustration
+            use3d={use3d}
+            classification={clause?.classification ?? 'neutral'}
+            chapterTitle={chapter?.title ?? 'Overview'}
+            progress={progress}
+          />
+
+          <ProgressRuler progress={progress} ticks={totalSteps} />
+
+          <div className="hidden lg:block">
+            <p className="label mb-2">Chapters</p>
+            <ul className="space-y-1">
+              {decode.chapters.map((ch, index) => (
+                <li key={ch.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDirection(index < chapterIndex ? 'back' : 'forward');
+                      setChapterIndex(index);
+                      setStepIndex(0);
+                      setStage('read');
+                    }}
+                    aria-current={index === chapterIndex ? 'true' : undefined}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] px-2.5 py-1.5 text-left text-xs transition-colors duration-[var(--dur-fast)]',
+                      index === chapterIndex
+                        ? 'bg-[var(--brand-tint)] font-semibold text-brand-deep'
+                        : 'text-ink-soft hover:bg-[var(--clay)] hover:text-ink',
+                    )}
+                  >
+                    <span className="truncate">{ch.title}</span>
+                    <span className="tnum shrink-0 text-[10px] opacity-60">
+                      {ch.clause_keys.length}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-mute">
+            <span className="tnum">
+              Step {currentAbsoluteStep} of {totalSteps}
+            </span>
+            {renderMode.use3d ? (
+              <button
+                type="button"
+                onClick={() => setForce2d((value) => !value)}
+                className="rounded-[var(--r-sm)] px-2 py-1 font-semibold shadow-[var(--rim)] hover:text-ink"
+              >
+                {force2d ? 'Use 3D' : 'Use 2D'}
+              </button>
+            ) : (
+              /* the full reason ("WebGL unavailable or blocked") is a diagnostic —
+                 users get the plain fact, developers get the detail on hover */
+              <span title={renderMode.reason} className="cursor-help">
+                2D view
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* ---------- right column ---------- */}
+        <div className="space-y-4">
+          <p aria-live="polite" className="sr-only">
+            {stage === 'read'
+              ? `Chapter ${chapterIndex + 1} of ${decode.chapters.length}: ${chapter?.title}. Step ${stepIndex + 1} of ${chapter?.clause_keys.length ?? 0}.`
+              : stage === 'weigh'
+                ? 'Weighing what the document gives, withholds and costs.'
+                : 'Claim scenario simulator.'}
           </p>
-        ) : null}
-      </header>
 
-      <DisclaimerBanner compact />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-slate-600">
-          Chapter {chapterIndex + 1} of {decode.chapters.length}: <strong>{chapter.title}</strong>
-        </div>
-        <div className="flex items-center gap-3 text-xs text-slate-500">
-          <span>
-            Step {currentAbsoluteStep} of {totalSteps}
-          </span>
-          <span>·</span>
-          <span>{use3d ? renderMode.reason : force2d ? 'Forced 2D' : renderMode.reason}</span>
-          {renderMode.use3d ? (
-            <button
-              type="button"
-              onClick={() => setForce2d((v) => !v)}
-              className="rounded-full border border-slate-300 px-2 py-1"
-            >
-              {force2d ? 'Enable 3D' : 'Use 2D'}
-            </button>
+          {stage === 'read' ? (
+            clause && chapter ? (
+              <div key={`${chapter.id}-${stepIndex}`}>
+                <ClauseStep
+                  clause={clause}
+                  chapterTitle={chapter.title}
+                  stepIndex={stepIndex}
+                  stepTotal={chapter.clause_keys.length}
+                  direction={direction}
+                />
+              </div>
+            ) : (
+              <p className="text-sm text-ink-mute">This plan has no walkthrough steps yet.</p>
+            )
           ) : null}
+
+          {stage === 'weigh' ? (
+            <div key="weigh" className={direction === 'back' ? 'enter-back' : 'enter-forward'}>
+              <WeighingPanel decode={decode} />
+            </div>
+          ) : null}
+
+          {stage === 'simulate' ? (
+            <div key="simulate" className={direction === 'back' ? 'enter-back' : 'enter-forward'}>
+              <ClaimSimulator decode={decode} />
+            </div>
+          ) : null}
+
+          {stage === 'weigh' ? (
+            <div className="pt-2">
+              <DocMathPanel decode={decode} />
+            </div>
+          ) : null}
+
+          {/* stage navigation */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
+            <Button variant="secondary" onClick={goPrev} disabled={atStart && stage === 'read'}>
+              Previous
+            </Button>
+
+            {stage === 'read' ? (
+              <Button onClick={goNext}>
+                {atEnd ? 'Weigh it up' : 'Next'}
+              </Button>
+            ) : stage === 'weigh' ? (
+              <Button onClick={() => setStage('simulate')}>Ask “what if?”</Button>
+            ) : (
+              <a href="/" className={buttonStyles({ variant: 'secondary' })}>
+                Choose another plan
+              </a>
+            )}
+          </div>
+
+          <p className="text-[11px] text-ink-mute">
+            Use <kbd className="rounded border border-[var(--hairline-strong)] px-1">←</kbd>{' '}
+            <kbd className="rounded border border-[var(--hairline-strong)] px-1">→</kbd> to move
+            between steps.
+          </p>
         </div>
-      </div>
-
-      <ChapterIllustration
-        use3d={use3d}
-        classification={clause.classification}
-        chapterTitle={chapter.title}
-        progress={(currentAbsoluteStep / totalSteps) * 100}
-      />
-
-      <ClauseStep
-        clause={clause}
-        chapterTitle={chapter.title}
-        stepIndex={stepIndex}
-        stepTotal={chapter.clause_keys.length}
-      />
-
-      <div className="flex flex-wrap gap-2">
-        {decode.chapters.map((ch, index) => (
-          <button
-            key={ch.id}
-            type="button"
-            onClick={() => {
-              setChapterIndex(index);
-              setStepIndex(0);
-            }}
-            className={`rounded-full px-3 py-1 text-xs ${
-              index === chapterIndex
-                ? 'bg-teal-600 text-white'
-                : 'bg-white text-slate-700 border border-slate-200'
-            }`}
-          >
-            {ch.title}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex justify-between gap-3">
-        <button
-          type="button"
-          onClick={goPrev}
-          disabled={chapterIndex === 0 && stepIndex === 0}
-          className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium disabled:opacity-40"
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          onClick={goNext}
-          className="rounded-full bg-teal-600 px-5 py-2 text-sm font-medium text-white"
-        >
-          {chapterIndex === decode.chapters.length - 1 &&
-          stepIndex === chapter.clause_keys.length - 1
-            ? 'See weighing & math'
-            : 'Next'}
-        </button>
       </div>
     </div>
   );

@@ -3,25 +3,25 @@
 import { useEffect, useState } from 'react';
 import type {
   ClaimSimulatorResponse,
+  ClaimVerdict,
   PolicyDecode,
   ScenarioPresetSummary,
 } from '@/types/policy-decode';
 import { CLAIM_VERDICT_LABELS } from '@/types/policy-decode';
 import { ClassificationBadge } from '@/components/ClassificationBadge';
+import { Stamp, type StampTone } from '@/components/decode/Stamp';
+import { Button } from '@/components/ui/Button';
+import { Surface } from '@/components/ui/Surface';
 import { fetchScenarioPresets, simulateClaimScenario } from '@/lib/api';
 
-interface ClaimSimulatorProps {
-  decode: PolicyDecode;
-}
-
-const VERDICT_STYLES: Record<ClaimSimulatorResponse['verdict'], string> = {
-  covered: 'border-emerald-200 bg-emerald-50 text-emerald-950',
-  excluded: 'border-rose-200 bg-rose-50 text-rose-950',
-  conditional: 'border-amber-200 bg-amber-50 text-amber-950',
-  insufficient_info: 'border-slate-200 bg-slate-50 text-slate-800',
+const VERDICT_TONE: Record<ClaimVerdict, StampTone> = {
+  covered: 'covered',
+  excluded: 'excluded',
+  conditional: 'conditional',
+  insufficient_info: 'neutral',
 };
 
-export function ClaimSimulator({ decode }: ClaimSimulatorProps) {
+export function ClaimSimulator({ decode }: { decode: PolicyDecode }) {
   const [presets, setPresets] = useState<ScenarioPresetSummary[]>([]);
   const [scenario, setScenario] = useState('');
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
@@ -69,99 +69,136 @@ export function ClaimSimulator({ decode }: ClaimSimulatorProps) {
   };
 
   return (
-    <section className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm">
-      <h3 className="text-lg font-semibold text-slate-900">Would this be covered?</h3>
-      <p className="mt-1 text-sm text-slate-600">
-        Tap a common scenario or describe your own. Every verdict links back to clauses in this
-        document — not generic insurance advice.
-      </p>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {presets.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => onPresetClick(preset)}
-            disabled={loading}
-            className={`rounded-full border px-3 py-1.5 text-sm transition ${
-              selectedPresetId === preset.id
-                ? 'border-teal-600 bg-teal-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-teal-300'
-            }`}
-          >
-            {preset.label}
-          </button>
-        ))}
+    <section className="space-y-4">
+      <div>
+        <p className="label">What if</p>
+        <h2 className="mt-1.5 text-xl">Would this be covered?</h2>
+        <p className="measure mt-2 text-sm text-ink-soft">
+          {presets.length > 0
+            ? 'Tap a common scenario or describe your own.'
+            : 'Describe your situation below.'}{' '}
+          Every verdict is tied back to clauses in this document — never to generic insurance
+          advice.
+        </p>
       </div>
 
-      <form
-        className="mt-5 space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void runSimulation(selectedPresetId, scenario);
-        }}
-      >
-        <label className="block text-sm font-medium text-slate-700" htmlFor="claim-scenario">
-          Or describe your situation
-        </label>
-        <textarea
-          id="claim-scenario"
-          value={scenario}
-          onChange={(event) => {
-            setScenario(event.target.value);
-            setSelectedPresetId(null);
-          }}
-          rows={3}
-          placeholder="Example: I was hospitalized for dengue in month 2 of the policy…"
-          className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-800"
-        />
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-full bg-teal-600 px-5 py-2 text-sm font-medium text-white disabled:opacity-50"
+      <Surface variant="paper" padding="lg" className="space-y-4">
+        <div
+          role="group"
+          aria-label="Common scenarios"
+          className={presets.length > 0 ? 'flex flex-wrap gap-1.5' : 'hidden'}
         >
-          {loading ? 'Checking clauses…' : 'Check against this policy'}
-        </button>
-      </form>
+          {presets.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => onPresetClick(preset)}
+              disabled={loading}
+              aria-pressed={selectedPresetId === preset.id}
+              className={
+                'min-h-11 rounded-[var(--r-full)] px-3.5 text-xs font-semibold transition-[background-color,box-shadow,color] duration-[var(--dur-fast)] disabled:opacity-60 sm:min-h-9 ' +
+                (selectedPresetId === preset.id
+                  ? 'bg-brand text-ink-invert shadow-[var(--lift-1),var(--specular),var(--thickness)]'
+                  : 'bg-[var(--clay)] text-ink-soft shadow-[var(--specular-soft),var(--thickness),var(--rim)] hover:text-ink')
+              }
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
 
-      {error ? <p className="mt-3 text-sm text-rose-700">{error}</p> : null}
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void runSimulation(selectedPresetId, scenario);
+          }}
+        >
+          <label htmlFor="claim-scenario" className="block">
+            <span className="label">Or describe your situation</span>
+          </label>
+          <textarea
+            id="claim-scenario"
+            value={scenario}
+            onChange={(event) => {
+              setScenario(event.target.value);
+              setSelectedPresetId(null);
+            }}
+            rows={3}
+            placeholder="Example: I was hospitalised for dengue in month 2 of the policy…"
+            className="w-full resize-y rounded-[var(--r-md)] bg-paper-deep px-3.5 py-3 text-sm leading-relaxed text-ink shadow-[var(--press),var(--rim)] outline-none placeholder:text-ink-mute"
+          />
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Checking clauses…' : 'Check against this policy'}
+          </Button>
+        </form>
+
+        {error ? (
+          <p role="alert" className="text-sm font-medium text-[var(--excluded-ink)]">
+            {error}
+          </p>
+        ) : null}
+      </Surface>
 
       {result ? (
-        <div className={`mt-6 rounded-2xl border p-4 ${VERDICT_STYLES[result.verdict]}`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide">
-              {CLAIM_VERDICT_LABELS[result.verdict]}
-            </span>
-            <span className="text-xs opacity-70">
-              via {result.engine === 'rules' ? 'document rules' : 'AI assist on cited clauses only'}
-            </span>
+        <Surface
+          variant="paper"
+          padding="lg"
+          className={
+            'enter-forward border-l-4 ' +
+            (result.verdict === 'covered'
+              ? 'border-l-[var(--covered)]'
+              : result.verdict === 'excluded'
+                ? 'border-l-[var(--excluded)]'
+                : result.verdict === 'conditional'
+                  ? 'border-l-[var(--conditional)]'
+                  : 'border-l-[var(--neutral)]')
+          }
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="label">Verdict</p>
+              <h3 className="mt-1 text-lg text-ink">{CLAIM_VERDICT_LABELS[result.verdict]}</h3>
+              <p className="mt-1 text-[11px] text-ink-mute">
+                via{' '}
+                {result.engine === 'rules'
+                  ? 'document rules'
+                  : 'AI assist, restricted to cited clauses'}
+              </p>
+            </div>
+            <Stamp label={CLAIM_VERDICT_LABELS[result.verdict]} tone={VERDICT_TONE[result.verdict]} />
           </div>
-          <p className="mt-2 text-base font-medium">{result.summary}</p>
-          <p className="mt-2 text-sm leading-relaxed opacity-90">{result.explanation}</p>
-          <p className="mt-3 text-xs opacity-80">{result.disclaimer}</p>
+
+          <p className="mt-4 text-base font-medium text-ink">{result.summary}</p>
+          <p className="measure mt-2 text-sm leading-relaxed text-ink-soft">{result.explanation}</p>
+          <p className="mt-3 text-[11px] leading-relaxed text-ink-mute">{result.disclaimer}</p>
 
           {result.clause_refs.length > 0 ? (
-            <div className="mt-5 space-y-3">
-              <h4 className="text-sm font-semibold text-slate-900">Grounded in these clauses</h4>
+            <div className="mt-5 space-y-2.5">
+              <h4 className="label">Grounded in these clauses</h4>
               {result.clause_refs.map((ref) => {
                 const clause = decode.clauses[ref.clause_key];
                 if (!clause) return null;
                 return (
                   <div
                     key={`${ref.clause_key}-${ref.role}`}
-                    className="rounded-xl border border-slate-200 bg-white/80 p-3 text-slate-800"
+                    className="rounded-[var(--r-md)] bg-[var(--clay)] p-3 shadow-[var(--specular-soft),var(--thickness),var(--rim)]"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <ClassificationBadge classification={clause.classification} />
-                      <span className="text-xs text-slate-500">{ref.role}</span>
+                      <span className="label">{ref.role}</span>
                       {clause.citation ? (
-                        <span className="text-xs text-slate-500">p.{clause.citation.page}</span>
+                        <span className="tnum text-[11px] text-ink-mute">
+                          p.{clause.citation.page}
+                        </span>
                       ) : null}
                     </div>
-                    <p className="mt-2 text-sm font-medium">{clause.value ?? ref.clause_key}</p>
-                    <p className="mt-1 text-sm text-slate-600">{clause.decode}</p>
+                    <p className="mt-2 text-sm font-semibold text-ink">
+                      {clause.value ?? ref.clause_key}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{clause.decode}</p>
                     {clause.citation ? (
-                      <blockquote className="mt-2 border-l-2 border-teal-400 pl-3 text-xs text-slate-600">
+                      <blockquote className="mt-2 border-l-2 border-[var(--brand)] pl-3 font-display text-xs leading-relaxed text-ink-soft">
                         {clause.citation.excerpt}
                       </blockquote>
                     ) : null}
@@ -170,7 +207,7 @@ export function ClaimSimulator({ decode }: ClaimSimulatorProps) {
               })}
             </div>
           ) : null}
-        </div>
+        </Surface>
       ) : null}
     </section>
   );

@@ -32,9 +32,6 @@ def inspect_pdf(pdf_bytes: bytes) -> InspectionResult:
         digital_pages = sum(1 for count in chars_per_page if count >= MIN_CHARS_PER_PAGE)
         is_digital = (digital_pages / page_count) >= MIN_DIGITAL_PAGE_RATIO
 
-        if not is_digital:
-            raise ScanNotSupportedError()
-
         return InspectionResult(
             page_count=page_count,
             is_digital=is_digital,

@@ -16,6 +16,8 @@ from imin.pipeline.decode import decode_upload
 from imin.pipeline.exceptions import (
     GeminiNotConfiguredError,
     InvalidUploadError,
+    OcrNotConfiguredError,
+    OcrProcessingError,
     ScanNotSupportedError,
     StructuringError,
 )
@@ -83,27 +85,33 @@ def simulate_claim_endpoint(request: ClaimSimulatorRequest) -> ClaimSimulatorRes
     return simulate_claim(request)
 
 
+def _is_allowed_upload(filename: str, content_type: str | None) -> bool:
+    lowered = filename.lower()
+    if lowered.endswith((".pdf", ".jpg", ".jpeg", ".png")):
+        return True
+    return content_type in {"application/pdf", "image/jpeg", "image/png"}
+
+
 @app.post("/decode/upload", response_model=PolicyDecode)
 async def upload_decode(
     policy_type: PolicyType = Form(...),
     file: UploadFile = File(...),
 ) -> PolicyDecode:
-    if file.content_type not in {None, "application/pdf", "application/octet-stream"}:
-        if not (file.filename or "").lower().endswith(".pdf"):
-            raise HTTPException(
-                status_code=400,
-                detail=_error_detail(
-                    "Please upload a PDF file.",
-                    code="invalid_file_type",
-                    hint="Use a digital policy PDF from your insurer email or customer portal.",
-                ),
-            )
-
-    pdf_bytes = await file.read()
     filename = file.filename or "upload.pdf"
+    if not _is_allowed_upload(filename, file.content_type):
+        raise HTTPException(
+            status_code=400,
+            detail=_error_detail(
+                "Please upload a PDF or a JPEG/PNG photo of your policy.",
+                code="invalid_file_type",
+                hint="Digital PDFs, scanned PDFs, and clear phone photos of policy pages are supported.",
+            ),
+        )
+
+    file_bytes = await file.read()
 
     try:
-        return decode_upload(pdf_bytes, policy_type, filename)
+        return decode_upload(file_bytes, policy_type, filename, file.content_type)
     except GeminiNotConfiguredError as exc:
         raise HTTPException(
             status_code=503,
@@ -117,6 +125,24 @@ async def upload_decode(
         raise HTTPException(
             status_code=422,
             detail=_error_detail(str(exc), code="scan_not_supported"),
+        ) from exc
+    except OcrNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=_error_detail(
+                str(exc),
+                code="ocr_not_configured",
+                hint="Server needs GCP Document AI env vars, or upload a digital PDF instead.",
+            ),
+        ) from exc
+    except OcrProcessingError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=_error_detail(
+                exc.user_message,
+                code="ocr_failed",
+                hint="Use good lighting, avoid blur, and include full policy pages in the photo.",
+            ),
         ) from exc
     except InvalidUploadError as exc:
         raise HTTPException(

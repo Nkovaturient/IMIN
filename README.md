@@ -12,6 +12,10 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 export GEMINI_API_KEY=your_key_here   # required for upload decode
 export GEMINI_MODEL=gemini-3.6-flash  # optional
+export GOOGLE_APPLICATION_CREDENTIALS=/path/to/gcp-service-account.json
+export GCP_PROJECT_ID=your_gcp_project
+export GCP_DOCUMENT_AI_LOCATION=us
+export GCP_DOCUMENT_AI_PROCESSOR_ID=your_ocr_processor_id
 .venv/bin/uvicorn imin.main:app --reload --port 8000
 ```
 
@@ -31,9 +35,12 @@ Open http://localhost:3000
 |----------|----------|---------|
 | `GEMINI_API_KEY` | Yes (upload) | Gemini structuring for uploaded PDFs |
 | `GEMINI_MODEL` | No | Defaults to `gemini-3.6-flash` |
-| `GCP_DOCUMENT_AI_*` | No | Reserved for v2.2 OCR slice |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Yes (scan/photo upload) | Path to GCP service account JSON |
+| `GCP_PROJECT_ID` | Yes (scan/photo upload) | GCP project with Document AI enabled |
+| `GCP_DOCUMENT_AI_LOCATION` | No | Processor region (default `us`) |
+| `GCP_DOCUMENT_AI_PROCESSOR_ID` | Yes (scan/photo upload) | Document AI OCR processor ID |
 
-Upload decode is **ephemeral**: PDFs are processed in API memory only (never written to disk). The structured decode JSON lives in **browser sessionStorage** only.
+Upload decode is **ephemeral**: files are processed in API memory only (never written to disk). The structured decode JSON lives in **browser sessionStorage** only.
 
 ### Export JSON schema from Pydantic
 
@@ -49,19 +56,19 @@ cd IMIN/extract
 - `data/catalog/` — hand-authored catalog decodes (health, term, life, savings)
 - `schema/` — exported JSON schema
 
-## Upload pipeline (v1)
+## Upload pipeline
 
 1. **Inspect** — PyMuPDF checks for extractable text (digital PDF)
-2. **Extract** — pdfplumber tables + pymupdf4llm markdown
+2. **Extract** — digital: pdfplumber + pymupdf4llm; scan/photo: Google Document AI OCR
 3. **Structure** — Gemini Flash → `PolicyDecode` with source citations
 4. **Validate** — citation excerpts must appear in extracted page text
 
-Scanned/image PDFs return **422** until Document AI OCR ships (v2.2).
+Supported uploads: **digital PDF**, **scanned PDF**, **JPEG/PNG photos** (max 15 MB).
 
 ## v2 roadmap
 
 1. **v2.1 — Claim simulator** — preset + free-text scenarios, citation-grounded covered/excluded/conditional verdicts *(shipped)*
-2. **v2.2 — Document AI OCR** — phone photos and scanned PDFs through same upload form
+2. **v2.2 — Document AI OCR** — scanned PDFs and JPEG/PNG photos through the upload form *(shipped)*
 3. **v2.3 — Catalog scale** — 15–20 term plans, more health/savings, IRDAI UIN index
 4. **v2.4 — Animated walkthrough intro** — skippable 3D welcome before chapter steps
 5. **v2.5 — Hindi / Hinglish** — UI and decode copy layer

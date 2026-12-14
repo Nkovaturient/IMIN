@@ -3,22 +3,20 @@
 import { formatUploadErrorForDisplay, UploadDecodeError } from '@/lib/upload-errors';
 
 export function UploadErrorPanel({ error }: { error: UploadDecodeError | string }) {
-  if (typeof error === 'string') {
-    return (
-      <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-        {error}
-      </div>
-    );
-  }
-
-  const display = formatUploadErrorForDisplay(error);
+  const display =
+    typeof error === 'string'
+      ? { title: 'That did not work', message: error, hint: null }
+      : formatUploadErrorForDisplay(error);
 
   return (
-    <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-950">
-      <p className="font-medium">{display.title}</p>
+    <div
+      role="alert"
+      className="rounded-[var(--r-md)] border border-[var(--excluded-edge)] bg-[var(--excluded-bg)] px-4 py-3 text-sm text-[var(--excluded-ink)]"
+    >
+      <p className="font-semibold">{display.title}</p>
       <p className="mt-1 leading-relaxed">{display.message}</p>
       {display.hint ? (
-        <p className="mt-2 text-xs leading-relaxed text-rose-800">{display.hint}</p>
+        <p className="mt-2 text-xs leading-relaxed opacity-90">{display.hint}</p>
       ) : null}
     </div>
   );

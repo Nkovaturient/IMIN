@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { DecodeWalkthrough } from '@/components/DecodeWalkthrough';
+import { Surface } from '@/components/ui/Surface';
+import { buttonStyles } from '@/components/ui/Button';
 import { fetchPolicyDecode } from '@/lib/api';
 
 interface DecodePageProps {
@@ -12,18 +14,24 @@ export default async function DecodePage({ params }: DecodePageProps) {
   try {
     const decode = await fetchPolicyDecode(planId);
     return (
-      <main>
+      <main id="main">
         <DecodeWalkthrough decode={decode} />
       </main>
     );
   } catch {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="text-2xl font-semibold text-slate-900">Plan not found</h1>
-        <p className="mt-3 text-slate-600">We could not load `{planId}` from the catalog.</p>
-        <Link href="/" className="mt-6 inline-block text-teal-700 hover:underline">
-          ← Back to catalog
-        </Link>
+      <main id="main" className="mx-auto w-full max-w-2xl px-4 py-16">
+        <Surface variant="paper" padding="xl">
+          <p className="label">Not found</p>
+          <h1 className="mt-2 text-2xl">We don&apos;t have `{planId}` in the catalog</h1>
+          <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+            The plan id may have changed, or the catalog service may be offline. You can pick
+            another plan, or upload the document you actually hold.
+          </p>
+          <Link href="/" className={buttonStyles({ className: 'mt-6' })}>
+            Back to the desk
+          </Link>
+        </Surface>
       </main>
     );
   }

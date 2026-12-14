@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { DecodeWalkthrough } from '@/components/DecodeWalkthrough';
+import { Surface } from '@/components/ui/Surface';
+import { buttonStyles } from '@/components/ui/Button';
 import type { PolicyDecode } from '@/types/policy-decode';
 import { loadUploadDecode } from '@/lib/upload-session';
 
@@ -16,26 +18,39 @@ export default function UploadDecodePage() {
   }, []);
 
   if (!ready) {
-    return <p className="px-4 py-16 text-slate-600">Loading your decode…</p>;
+    return (
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10">
+        <div className="h-4 w-28 animate-pulse rounded-full bg-[var(--clay-deep)]" />
+        <div className="mt-3 h-8 w-2/3 animate-pulse rounded-[var(--r-sm)] bg-[var(--clay-deep)]" />
+        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)]">
+          <div className="h-[268px] animate-pulse rounded-[var(--r-lg)] bg-[var(--clay)]" />
+          <div className="h-[268px] animate-pulse rounded-[var(--r-lg)] bg-[var(--clay)]" />
+        </div>
+        <p className="mt-4 text-sm text-ink-mute">Loading your decode…</p>
+      </main>
+    );
   }
 
   if (!decode) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="text-2xl font-semibold text-slate-900">No uploaded decode in this session</h1>
-        <p className="mt-3 text-slate-600">
-          Upload a policy PDF from the home page. Decodes stay in this browser tab only — opening a
-          new tab or clearing storage requires uploading again.
-        </p>
-        <Link href="/" className="mt-6 inline-block text-teal-700 hover:underline">
-          ← Upload a policy
-        </Link>
+      <main id="main" className="mx-auto w-full max-w-2xl px-4 py-16">
+        <Surface variant="paper" padding="xl">
+          <p className="label">Empty session</p>
+          <h1 className="mt-2 text-2xl">No uploaded decode in this tab</h1>
+          <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+            Uploads are decoded in memory and kept in this browser tab only. Opening a new tab, or
+            clearing site storage, means uploading the document again.
+          </p>
+          <Link href="/" className={buttonStyles({ className: 'mt-6' })}>
+            Upload a policy
+          </Link>
+        </Surface>
       </main>
     );
   }
 
   return (
-    <main>
+    <main id="main">
       <DecodeWalkthrough decode={decode} source="upload" />
     </main>
   );

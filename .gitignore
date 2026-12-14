@@ -10,3 +10,7 @@ web/next-env.d.ts
 extract/scripts/
 IMIN.md
 schema/
+extract/hack2skill-project-9ac78d2024d1.json
+.DS_Store
+.env*
+!.env.example

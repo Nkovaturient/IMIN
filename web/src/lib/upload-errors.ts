@@ -79,7 +79,11 @@ export function formatUploadErrorForDisplay(error: UploadDecodeError): {
 function titleForCode(code: string): string {
   switch (code) {
     case 'scan_not_supported':
-      return 'This PDF needs a scan reader';
+      return 'We could not read this document';
+    case 'ocr_not_configured':
+      return 'Scan reader not set up on server';
+    case 'ocr_failed':
+      return 'Could not read your scan or photo';
     case 'gemini_not_configured':
     case 'gemini_unavailable':
     case 'service_unavailable':
