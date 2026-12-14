@@ -1,33 +1,323 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-:root {
-  --imin-bg: #fff8f2;
-  --imin-surface: #ffffff;
-  --imin-ink: #1f2937;
-  --imin-muted: #6b7280;
-  --imin-accent: #0d9488;
-  --imin-accent-soft: #ccfbf1;
-  --imin-warm: #fb923c;
-  --imin-covered: #059669;
-  --imin-excluded: #dc2626;
-  --imin-conditional: #d97706;
-  --imin-neutral: #64748b;
+/* ============================================================================
+   Tailwind v4 bridge. `inline` so generated utilities emit var() references
+   and therefore follow the [data-theme] switch at runtime.
+   ========================================================================== */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-card: var(--card);
+  --color-hairline: var(--hairline);
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-mute: var(--ink-mute);
+  --color-ink-invert: var(--ink-invert);
+
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-tint: var(--brand-tint);
+  --color-accent: var(--accent);
+  --color-focus: var(--focus);
+
+  --color-covered: var(--covered);
+  --color-covered-ink: var(--covered-ink);
+  --color-covered-bg: var(--covered-bg);
+  --color-covered-edge: var(--covered-edge);
+  --color-excluded: var(--excluded);
+  --color-excluded-ink: var(--excluded-ink);
+  --color-excluded-bg: var(--excluded-bg);
+  --color-excluded-edge: var(--excluded-edge);
+  --color-conditional: var(--conditional);
+  --color-conditional-ink: var(--conditional-ink);
+  --color-conditional-bg: var(--conditional-bg);
+  --color-conditional-edge: var(--conditional-edge);
+  --color-neutral: var(--neutral);
+  --color-neutral-ink: var(--neutral-ink);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-edge: var(--neutral-edge);
+
+  --text-2xs: var(--fs-2xs);
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-base: var(--fs-base);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+
+  --font-display: var(--font-fraunces), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-anek), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  --shadow-lift1: var(--lift-1);
+  --shadow-lift2: var(--lift-2);
+  --shadow-lift3: var(--lift-3);
+  --shadow-float: var(--lift-float);
+  --shadow-press: var(--press);
+
+  --ease-out-quint: var(--ease-out);
+  --ease-in-out-soft: var(--ease-in-out);
+  --ease-spring-soft: var(--ease-spring);
 }
 
-* {
-  box-sizing: border-box;
+/* ============================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    background-color: var(--paper);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-base);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ambient washes: a fixed, never-repainting layer (no background-attachment) */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-wash);
+    pointer-events: none;
+    background-image:
+      radial-gradient(58rem 38rem at 12% -12%, var(--wash-brand), transparent 62%),
+      radial-gradient(46rem 30rem at 92% -4%, var(--wash-warm), transparent 58%);
+  }
+
+  /* single film-grain layer for the whole page — one composite, zero requests */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-grain);
+    pointer-events: none;
+    background-image: var(--grain);
+    opacity: var(--grain-opacity);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    line-height: var(--leading-snug);
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  ::selection {
+    background: var(--brand-tint);
+    color: var(--ink);
+  }
+
+  /* one focus treatment, everywhere */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--r-xs);
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --hairline: oklch(0.24 0.02 262 / 0.28);
+      --hairline-strong: oklch(0.24 0.02 262 / 0.42);
+      --rim: inset 0 0 0 1px oklch(0.24 0.02 262 / 0.3);
+    }
+  }
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-  background: radial-gradient(circle at top, #fff1e6 0%, var(--imin-bg) 45%, #f0fdfa 100%);
-  color: var(--imin-ink);
-  font-family: ui-rounded, "Avenir Next", "Segoe UI", sans-serif;
+/* ============================================================================
+   Utilities that Tailwind can't express from tokens alone
+   ========================================================================== */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+@utility label {
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+@utility engrave {
+  text-shadow: var(--engrave);
+}
+
+@utility measure {
+  max-width: var(--measure);
+}
+
+/* paper fibre — a ::after noise pass inside the element's own radius */
+@utility surface-grain {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: var(--grain);
+    opacity: 0.5;
+  }
+}
+
+/* faked glass: layered translucency + specular rim, no backdrop-filter.
+   Composites for free, so it can be used on many cards at once. */
+@utility glass-fake {
+  background-image: linear-gradient(160deg, var(--glass-a), var(--glass-b)),
+    radial-gradient(130% 90% at 18% 0%, var(--sheen-hi), transparent 62%);
+}
+
+/* machined metal: a single diagonal sheen sweep */
+@utility metal-sheen {
+  background-image: linear-gradient(
+    102deg,
+    var(--sheen-hi) 0%,
+    var(--sheen-lo) 16%,
+    var(--sheen-hi) 33%,
+    var(--sheen-lo) 51%,
+    var(--sheen-hi) 69%,
+    var(--sheen-lo) 87%,
+    var(--sheen-hi) 100%
+  );
+}
+
+/* pointer parallax depth planes. --px/--py are unitless -1..1 values written
+   by <ParallaxScope>; at rest they stay 0 so the scene is static and
+   reduced-motion users see no movement at all. */
+@utility depth-back {
+  /* 2D translate: CSS 3D transforms are unreliable on SVG children */
+  transform: translate(calc(var(--px, 0) * 7px), calc(var(--py, 0) * 5px));
+}
+
+@utility depth-mid {
+  transform: translate(calc(var(--px, 0) * 15px), calc(var(--py, 0) * 10px));
+}
+
+@utility depth-front {
+  transform: translate(calc(var(--px, 0) * 26px), calc(var(--py, 0) * 17px));
+}
+
+/* directional step transitions: forward comes from the right, back from the
+   left, so navigation has spatial meaning even with no animation at all. */
+@utility enter-forward {
+  animation: enter-forward var(--dur-slow) var(--ease-out) both;
+}
+
+@utility enter-back {
+  animation: enter-back var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes enter-forward {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* skip-link: visible only when focused */
+@utility skip-link {
+  position: absolute;
+  left: -9999px;
+  top: var(--sp-3);
+  z-index: calc(var(--layer-grain) + 1);
+  background: var(--card);
+  color: var(--ink);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  box-shadow: var(--lift-3);
+
+  &:focus-visible {
+    left: var(--sp-4);
+  }
 }

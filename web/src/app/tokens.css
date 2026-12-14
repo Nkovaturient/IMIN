@@ -1,0 +1,258 @@
+/* ============================================================================
+   IMIN design tokens — the single source of truth for colour, elevation,
+   type and motion. See docs/frontend-revamp.md §2.
+
+   Rule: components reference SEMANTIC tokens only. Raw oklch() values outside
+   this file are a review reject.
+   Colour space is OKLCH so tints stay perceptually even across hues.
+   ========================================================================== */
+
+/* ---------- 1. primitives (never referenced by components) ---------- */
+:root {
+  /* bone-paper neutrals */
+  --p-paper-000: oklch(0.995 0.004 85);
+  --p-paper-050: oklch(0.985 0.008 85);
+  --p-paper-100: oklch(0.955 0.014 82);
+  --p-paper-200: oklch(0.915 0.018 80);
+
+  /* ink neutrals — cool cast against the warm paper */
+  --p-ink-900: oklch(0.24 0.02 262);
+  --p-ink-700: oklch(0.46 0.02 262);
+  --p-ink-500: oklch(0.515 0.015 262);
+  --p-ink-300: oklch(0.78 0.012 262);
+
+  /* ledger teal */
+  --p-teal-300: oklch(0.86 0.055 195);
+  --p-teal-500: oklch(0.52 0.1 195);
+  --p-teal-700: oklch(0.4 0.08 195);
+
+  /* marigold */
+  --p-gold-400: oklch(0.78 0.14 70);
+  --p-gold-600: oklch(0.62 0.13 62);
+
+  /* classification trio — text-safe variants validated >= 4.5:1 on paper */
+  --p-jade-500: oklch(0.52 0.12 160);
+  --p-jade-700: oklch(0.44 0.1 160);
+  --p-vermilion-500: oklch(0.55 0.19 27);
+  --p-vermilion-700: oklch(0.47 0.17 27);
+  --p-amber-500: oklch(0.66 0.14 62);
+  --p-amber-700: oklch(0.52 0.13 55);
+  --p-slate-500: oklch(0.52 0.02 250);
+  --p-slate-700: oklch(0.44 0.02 250);
+}
+
+/* ---------- 2. semantic surfaces & text ---------- */
+:root {
+  color-scheme: light;
+
+  --paper: var(--p-paper-050);
+  --paper-deep: var(--p-paper-100);
+  --card: var(--p-paper-000);
+  --hairline: oklch(0.24 0.02 262 / 0.09);
+  --hairline-strong: oklch(0.24 0.02 262 / 0.16);
+
+  --ink: var(--p-ink-900);
+  --ink-soft: var(--p-ink-700);
+  --ink-mute: var(--p-ink-500);
+  --ink-invert: var(--p-paper-000);
+
+  --brand: var(--p-teal-500);
+  --brand-deep: var(--p-teal-700);
+  --brand-tint: oklch(0.94 0.03 195);
+  --accent: var(--p-gold-400);
+  --focus: var(--p-teal-700);
+
+  /* classification, three co-variants each */
+  --covered: var(--p-jade-500);
+  --covered-ink: var(--p-jade-700);
+  --covered-bg: oklch(0.955 0.045 160);
+  --covered-edge: oklch(0.88 0.07 160);
+
+  --excluded: var(--p-vermilion-500);
+  --excluded-ink: var(--p-vermilion-700);
+  --excluded-bg: oklch(0.955 0.032 27);
+  --excluded-edge: oklch(0.89 0.055 27);
+
+  --conditional: var(--p-amber-500);
+  --conditional-ink: var(--p-amber-700);
+  --conditional-bg: oklch(0.96 0.045 70);
+  --conditional-edge: oklch(0.9 0.075 70);
+
+  --neutral: var(--p-slate-500);
+  --neutral-ink: var(--p-slate-700);
+  --neutral-bg: oklch(0.955 0.008 250);
+  --neutral-edge: oklch(0.89 0.012 250);
+
+  /* ambient washes behind the page */
+  --wash-brand: oklch(0.86 0.055 195 / 0.35);
+  --wash-warm: oklch(0.9 0.06 70 / 0.28);
+
+  /* hero scene: manila folder + cast shadow */
+  --folder-a: oklch(0.905 0.036 82);
+  --folder-b: oklch(0.845 0.045 78);
+  --folder-edge: oklch(0.78 0.05 74);
+  --scene-shadow: oklch(0.24 0.02 262 / 0.26);
+
+  /* surface fills for the skeuomorphic variants */
+  --clay: oklch(0.955 0.013 80);
+  --clay-deep: oklch(0.915 0.016 78);
+  --glass-a: oklch(1 0 0 / 0.74);
+  --glass-b: oklch(1 0 0 / 0.4);
+  --sheen-hi: oklch(1 0 0 / 0.55);
+  --sheen-lo: oklch(0.24 0.02 262 / 0.05);
+}
+
+/* ---------- 3. dark theme (opt-in via <html data-theme="dark">) ----------
+   Light is the primary designed surface. Dark ships complete so the switch
+   is one attribute, not a re-design. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: oklch(0.19 0.012 262);
+  --paper-deep: oklch(0.155 0.012 262);
+  --card: oklch(0.235 0.014 262);
+  --hairline: oklch(1 0 0 / 0.1);
+  --hairline-strong: oklch(1 0 0 / 0.18);
+
+  --ink: oklch(0.96 0.006 85);
+  --ink-soft: oklch(0.79 0.01 85);
+  --ink-mute: oklch(0.66 0.012 85);
+  --ink-invert: oklch(0.19 0.012 262);
+
+  --brand: oklch(0.72 0.1 190);
+  --brand-deep: oklch(0.82 0.08 190);
+  --brand-tint: oklch(0.28 0.04 195);
+  --focus: oklch(0.82 0.1 190);
+
+  --covered: oklch(0.72 0.13 160);
+  --covered-ink: oklch(0.84 0.1 160);
+  --covered-bg: oklch(0.27 0.04 160);
+  --covered-edge: oklch(0.36 0.06 160);
+
+  --excluded: oklch(0.68 0.17 27);
+  --excluded-ink: oklch(0.81 0.11 27);
+  --excluded-bg: oklch(0.28 0.05 27);
+  --excluded-edge: oklch(0.38 0.08 27);
+
+  --conditional: oklch(0.78 0.13 70);
+  --conditional-ink: oklch(0.86 0.1 70);
+  --conditional-bg: oklch(0.29 0.045 70);
+  --conditional-edge: oklch(0.39 0.07 70);
+
+  --neutral: oklch(0.7 0.015 250);
+  --neutral-ink: oklch(0.83 0.012 250);
+  --neutral-bg: oklch(0.27 0.01 250);
+  --neutral-edge: oklch(0.36 0.014 250);
+
+  --wash-brand: oklch(0.35 0.05 195 / 0.4);
+  --wash-warm: oklch(0.3 0.05 70 / 0.3);
+
+  --folder-a: oklch(0.42 0.028 76);
+  --folder-b: oklch(0.345 0.03 74);
+  --folder-edge: oklch(0.3 0.03 74);
+  --scene-shadow: oklch(0 0 0 / 0.55);
+
+  --clay: oklch(0.28 0.012 262);
+  --clay-deep: oklch(0.235 0.012 262);
+  --glass-a: oklch(0.36 0.012 262 / 0.62);
+  --glass-b: oklch(0.26 0.012 262 / 0.42);
+  --sheen-hi: oklch(1 0 0 / 0.14);
+  --sheen-lo: oklch(0 0 0 / 0.14);
+}
+
+/* ---------- 4. elevation — ambient + contact pair + specular rim ----------
+   The pair is what reads as "object". Never a single box-shadow. */
+:root {
+  --lift-1: 0 1px 1px oklch(0.24 0.02 262 / 0.07), 0 3px 6px -1px oklch(0.24 0.02 262 / 0.1);
+  --lift-2: 0 1px 2px oklch(0.24 0.02 262 / 0.08), 0 8px 16px -4px oklch(0.24 0.02 262 / 0.14);
+  --lift-3: 0 2px 4px oklch(0.24 0.02 262 / 0.09), 0 18px 34px -8px oklch(0.24 0.02 262 / 0.2);
+  --lift-float: 0 4px 10px oklch(0.24 0.02 262 / 0.1), 0 30px 60px -14px oklch(0.24 0.02 262 / 0.26);
+
+  --specular: inset 0 1px 0 oklch(1 0 0 / 0.85);
+  --specular-soft: inset 0 1px 0 oklch(1 0 0 / 0.5);
+  --press: inset 0 1px 2px oklch(0.24 0.02 262 / 0.14), inset 0 -1px 0 oklch(1 0 0 / 0.7);
+  --rim: inset 0 0 0 1px oklch(0.24 0.02 262 / 0.07);
+  --rim-strong: inset 0 0 0 1px oklch(0.24 0.02 262 / 0.13);
+  --engrave: 0 1px 0 oklch(1 0 0 / 0.9), 0 -1px 1px oklch(0.24 0.02 262 / 0.1);
+  /* object thickness: a dark inner line along the bottom edge. This, plus the
+     specular top highlight, is what makes a card read as a slab rather than a
+     printed rectangle. */
+  --thickness: inset 0 -1px 0 oklch(0.24 0.02 262 / 0.09);
+}
+
+:root[data-theme='dark'] {
+  --lift-1: 0 1px 1px oklch(0 0 0 / 0.3), 0 2px 4px -1px oklch(0 0 0 / 0.4);
+  --lift-2: 0 1px 2px oklch(0 0 0 / 0.35), 0 6px 12px -3px oklch(0 0 0 / 0.45);
+  --lift-3: 0 2px 4px oklch(0 0 0 / 0.4), 0 14px 28px -8px oklch(0 0 0 / 0.55);
+  --lift-float: 0 4px 8px oklch(0 0 0 / 0.4), 0 24px 48px -12px oklch(0 0 0 / 0.6);
+
+  --specular: inset 0 1px 0 oklch(1 0 0 / 0.12);
+  --specular-soft: inset 0 1px 0 oklch(1 0 0 / 0.07);
+  --press: inset 0 1px 2px oklch(0 0 0 / 0.5), inset 0 -1px 0 oklch(1 0 0 / 0.06);
+  --rim: inset 0 0 0 1px oklch(1 0 0 / 0.08);
+  --rim-strong: inset 0 0 0 1px oklch(1 0 0 / 0.14);
+  --engrave: 0 1px 0 oklch(0 0 0 / 0.5), 0 -1px 1px oklch(1 0 0 / 0.06);
+  --thickness: inset 0 -1px 0 oklch(0 0 0 / 0.45);
+}
+
+/* ---------- 5. radii, space, grain ---------- */
+:root {
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-full: 9999px;
+
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
+
+  --grain-opacity: 0.05;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] {
+  --grain-opacity: 0.07;
+}
+
+/* ---------- 6. type scale ---------- */
+:root {
+  --fs-2xs: 0.6875rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: clamp(1.75rem, 3.2vw, 2.25rem);
+  --fs-3xl: clamp(2rem, 5vw, 3.25rem);
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-body: 1.6;
+  --tracking-label: 0.06em;
+  --tracking-tight: -0.015em;
+  --measure: 68ch;
+}
+
+/* ---------- 7. motion ---------- */
+:root {
+  --dur-instant: 90ms;
+  --dur-fast: 140ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-cinematic: 480ms;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --layer-wash: -1;
+  --layer-grain: 9999;
+}
