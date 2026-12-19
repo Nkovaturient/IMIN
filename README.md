@@ -1,6 +1,10 @@
+<div align="center">
+  
 # IMIN — Insurance policy walkthrough
 
 Educational 3D decoder for Indian insurance policies.
+
+</div> 
 
 ## Run locally
 
