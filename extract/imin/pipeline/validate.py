@@ -56,6 +56,29 @@ _SCALES = {
 }
 
 _NUMBER_WORDS = set(_DIGITS) | set(_TENS) | set(_SCALES)
+
+_STOPWORDS = {
+    "a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with",
+    "by", "at", "as", "from", "is", "are", "was", "were", "be", "been",
+    "being", "it", "its", "this", "that", "these", "those", "any", "all",
+    "each", "per", "under", "during", "after", "before", "if", "then", "than",
+    "which", "who", "whom", "will", "shall",
+}
+
+_GENERIC_DOMAIN_WORDS = {
+    "policy", "plan", "period", "day", "days", "month", "months", "year",
+    "years", "amount", "value", "sum", "insured", "insurer", "cover",
+    "covered", "coverage", "apply", "applies", "applied", "claim", "claims",
+    "insurance", "company", "person", "rs", "inr", "rupee", "rupees",
+}
+
+_NEGATION_WORDS = {
+    "no", "not", "never", "none", "neither", "nor", "without", "unless",
+    "except", "exclude", "excluded", "excludes", "excluding", "exclusion",
+    "exclusions", "barred", "prohibited", "void", "unavailable", "cannot",
+}
+
+_WORD_PATTERN = re.compile("[a-z]+")
 _TOKEN_PATTERN = re.compile(r"\d[\d,]*(?:\.\d+)?|[a-z]+")
 
 
@@ -149,6 +172,28 @@ def _numbers(text: str) -> set[str]:
     return found
 
 
+def _has_negation(text: str) -> bool:
+    return any(word in _NEGATION_WORDS for word in _WORD_PATTERN.findall(text.lower()))
+
+
+def _content_words(text: str) -> set[str]:
+    return {
+        word
+        for word in _WORD_PATTERN.findall(text.lower())
+        if word not in _STOPWORDS
+        and word not in _GENERIC_DOMAIN_WORDS
+        and word not in _NUMBER_WORDS
+    }
+
+
+def _lexically_aligned(value: str, excerpt: str) -> bool:
+    claimed_words = _content_words(value)
+    if not claimed_words:
+        return True
+    excerpt_words = set(_WORD_PATTERN.findall(excerpt.lower()))
+    return len(claimed_words & excerpt_words) / len(claimed_words) >= 0.5
+
+
 def _is_grounded(clause: GroundedField, page_text: str) -> bool:
     citation = clause.citation
     if citation is None:
@@ -159,7 +204,13 @@ def _is_grounded(clause: GroundedField, page_text: str) -> bool:
         return False
 
     claimed = _numbers(clause.value or "")
-    return claimed <= _numbers(excerpt)
+    if not claimed <= _numbers(excerpt):
+        return False
+
+    if _has_negation(clause.value or "") != _has_negation(excerpt):
+        return False
+
+    return _lexically_aligned(clause.value or "", excerpt)
 
 
 def validate_citations(decode: PolicyDecode, pages: list[PageExtract]) -> PolicyDecode:

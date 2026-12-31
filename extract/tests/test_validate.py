@@ -21,7 +21,9 @@ PAGE_TEXT = (
     "The review window is thirty (30) days. The cooling period is twenty-one days. "
     "The sum insured is Rs 5,00,000. The deductible is 0.50%. "
     "The cover is one lakh fifty thousand rupees. The maximum is 2,00,00,000. "
-    "The grace period is 5,00,000."
+    "The grace period is 5,00,000. The free-look period is 30 days. "
+    "No 30-day waiting period applies. "
+    "Pre-existing diseases are covered after 48 months."
 )
 
 
@@ -173,6 +175,25 @@ class ValidateCitationsTest(unittest.TestCase):
 
     def test_fabricated_number_with_valid_second_number_is_blocked(self):
         clause = _clause("Rs 50,00,000 and 30 days", "The review window is thirty (30) days.")
+        self.assertBlocked(_validate(clause))
+
+    def test_wrong_field_same_number_is_blocked(self):
+        clause = _clause("Waiting period is 30 days", "The free-look period is 30 days.")
+        self.assertBlocked(_validate(clause))
+
+    def test_negation_in_value_but_not_excerpt_is_blocked(self):
+        clause = _clause("No waiting period applies", "The notice period is thirty days.")
+        self.assertBlocked(_validate(clause))
+
+    def test_negation_in_excerpt_but_not_value_is_blocked(self):
+        clause = _clause("30 days waiting period", "No 30-day waiting period applies.")
+        self.assertBlocked(_validate(clause))
+
+    def test_excluded_claim_against_covered_quote_is_blocked(self):
+        clause = _clause(
+            "Pre-existing diseases excluded",
+            "Pre-existing diseases are covered after 48 months.",
+        )
         self.assertBlocked(_validate(clause))
 
     def test_table_text_counts_as_page_text(self):
